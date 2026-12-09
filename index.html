@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean Books Diagnostic</title>
+<meta name="description" content="A 3-minute assessment that scores bookkeeping health and produces a prioritized cleanup plan.">
+<style>
+  :root {
+    --accent: #0f6b5c;
+    --ink: #17201d;
+    --muted: #5b6a65;
+    --line: #d9e1de;
+    --wash: #f4f7f6;
+    --danger: #a83232;
+    --warn: #8a5a12;
+    --good: #1d6b3a;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--wash);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 20px 64px; }
+  header { padding: 18px 0 8px; }
+  .brand { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.1; margin: 8px 0 10px; letter-spacing: -0.02em; }
+  .lede { font-size: 17px; color: var(--muted); max-width: 62ch; margin: 0 0 22px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin: 16px 0; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  .section-note { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  .q { padding: 16px 0; border-top: 1px solid var(--line); }
+  .q:first-of-type { border-top: 0; }
+  .q-prompt { font-weight: 650; margin: 0 0 2px; }
+  .q-help { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .opts { display: grid; gap: 8px; }
+  @media (min-width: 640px) { .opts { grid-template-columns: 1fr 1fr; } }
+  .opt {
+    display: flex; gap: 9px; align-items: flex-start;
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    cursor: pointer; background: #fff; font-size: 14px;
+  }
+  .opt:hover { border-color: var(--accent); }
+  .opt input { margin-top: 3px; accent-color: var(--accent); }
+  .opt:has(input:checked) { border-color: var(--accent); background: #eef6f3; }
+  .rev { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .rev label { border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; cursor: pointer; font-size: 14px; }
+  .rev label:has(input:checked) { border-color: var(--accent); background: #eef6f3; }
+  .rev input { position: absolute; opacity: 0; pointer-events: none; }
+  .text-field { margin-top: 14px; }
+  .text-field label { display: block; font-weight: 650; font-size: 14px; margin-bottom: 6px; }
+  .text-field input { width: 100%; max-width: 440px; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  .text-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+  button {
+    font: inherit; border: 0; border-radius: 10px; padding: 12px 18px;
+    background: var(--accent); color: #fff; font-weight: 700; cursor: pointer;
+  }
+  button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .fine { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  .hidden { display: none !important; }
+  .report-head { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; }
+  .score { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .score small { font-size: 18px; color: var(--muted); font-weight: 600; }
+  .badge { display: inline-block; padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+  .prepared-for { margin: 0 0 4px; font-weight: 650; font-size: 15px; }
+  .badge.clean { background: #e6f4ea; color: var(--good); }
+  .badge.watchlist { background: #fbf1dd; color: var(--warn); }
+  .badge.at-risk { background: #fbe6e3; color: #9c3a24; }
+  .badge.critical { background: #f7dede; color: var(--danger); }
+  .summary { color: var(--muted); max-width: 62ch; }
+  .metrics { display: grid; gap: 12px; grid-template-columns: 1fr; margin-top: 14px; }
+  @media (min-width: 640px) { .metrics { grid-template-columns: 1fr 1fr; } }
+  .metric { background: var(--wash); border-radius: 10px; padding: 14px; }
+  .metric b { display: block; font-size: 22px; }
+  .metric span { color: var(--muted); font-size: 13px; }
+  .bars { display: grid; gap: 9px; margin-top: 6px; }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr 42px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar { height: 9px; background: #e7eeeb; border-radius: 999px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .flags { margin: 0; padding-left: 20px; }
+  .flags li { margin: 6px 0; }
+  ol.priorities { padding-left: 22px; }
+  ol.priorities li { margin: 10px 0; }
+  .priority-cat { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .no-print { display: none !important; }
+    .card { border: 0; padding: 0; margin: 0 0 18px; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand" id="brand">Debit Is Left</div>
+    <h1 id="title">Clean Books Diagnostic</h1>
+    <p class="lede" id="tagline">A 3-minute read on whether your books are ready for tax season, a lender, or a buyer.</p>
+  </header>
+
+  <main>
+    <form id="assessment" novalidate>
+      <div class="card">
+        <h2>Annual revenue</h2>
+        <p class="section-note">Used only to size the cleanup estimate.</p>
+        <div class="rev" id="revenue"></div>
+        <div class="text-field">
+          <label for="preparedFor">Prepared for <span style="color:var(--muted);font-weight:400">(optional — client or company name)</span></label>
+          <input type="text" id="preparedFor" name="preparedFor" maxlength="80" placeholder="e.g. Acme Landscaping" autocomplete="off">
+        </div>
+      </div>
+
+      <div id="questions"></div>
+
+      <div class="actions no-print">
+        <button type="submit" id="submit">See my result</button>
+        <span class="fine" id="formNote">All questions are required. Nothing leaves your browser.</span>
+      </div>
+    </form>
+
+    <section id="report" class="hidden" aria-live="polite">
+      <div class="card">
+        <div class="report-head">
+          <div>
+            <div class="brand">Result</div>
+            <div class="score"><span id="scoreValue">0</span><small>/100</small></div>
+          </div>
+          <div><span class="badge" id="tierBadge">—</span></div>
+        </div>
+        <p class="prepared-for hidden" id="preparedForLine"></p>
+        <p class="summary" id="tierSummary"></p>
+        <div class="metrics">
+          <div class="metric"><b id="hours">—</b><span>Estimated cleanup hours (planning range)</span></div>
+          <div class="metric"><b id="revenueBand">—</b><span>Revenue band used</span></div>
+        </div>
+      </div>
+
+      <div class="card" id="flagsCard">
+        <h2>Priority risks</h2>
+        <ul class="flags" id="flags"></ul>
+      </div>
+
+      <div class="card">
+        <h2>What to fix first</h2>
+        <ol class="priorities" id="priorities"></ol>
+      </div>
+
+      <div class="card">
+        <h2>Health by area</h2>
+        <div class="bars" id="bars"></div>
+      </div>
+
+      <div class="actions no-print">
+        <button type="button" id="print">Print / save PDF</button>
+        <button type="button" class="secondary" id="copy">Copy summary</button>
+        <button type="button" class="secondary hidden" id="email">Email this result</button>
+        <button type="button" class="secondary" id="restart">Start over</button>
+      </div>
+      <p class="fine" id="disclaimer"></p>
+      <footer id="footer"></footer>
+    </section>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  var CFG = window.CLEAN_BOOKS_CONFIG || {};
+  var CB = window.CleanBooks;
+  var questionsEl = document.getElementById('questions');
+  var revenueEl = document.getElementById('revenue');
+  var form = document.getElementById('assessment');
+  var report = document.getElementById('report');
+  var lastResult = null;
+  var lastSummary = '';
+  var lastPreparedFor = '';
+
+  document.documentElement.style.setProperty('--accent', CFG.accent || '#0f6b5c');
+  document.getElementById('brand').textContent = CFG.firmName || 'Your Firm';
+  document.getElementById('title').textContent = CFG.productName || 'Clean Books Diagnostic';
+  document.getElementById('tagline').textContent = CFG.tagline || '';
+  document.getElementById('disclaimer').textContent = CFG.disclaimer || 'Planning estimate only.';
+  document.getElementById('footer').textContent = '© ' + new Date().getFullYear() + ' ' + (CFG.firmName || '');
+
+  if (CFG.contactEmail) {
+    var em = document.getElementById('email');
+    em.classList.remove('hidden');
+    em.addEventListener('click', function () {
+      var subject = encodeURIComponent('Clean Books Diagnostic result');
+      var body = encodeURIComponent(lastSummary);
+      window.location.href = 'mailto:' + CFG.contactEmail + '?subject=' + subject + '&body=' + body;
+    });
+  }
+
+  // Revenue band
+  CB.REVENUE_BANDS.forEach(function (band, i) {
+    var label = document.createElement('label');
+    var input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'revenueBand';
+    input.value = band.id;
+    input.required = true;
+    if (i === 4) input.defaultChecked = true;
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(band.label));
+    revenueEl.appendChild(label);
+  });
+
+  // Questions grouped by category
+  var groups = {};
+  CB.QUESTIONS.forEach(function (q) {
+    (groups[q.category] = groups[q.category] || []).push(q);
+  });
+
+  Object.keys(groups).forEach(function (category) {
+    var card = document.createElement('div');
+    card.className = 'card';
+    var h = document.createElement('h2');
+    h.textContent = category;
+    card.appendChild(h);
+    var note = document.createElement('p');
+    note.className = 'section-note';
+    note.textContent = 'Answer for the last 12 months.';
+    card.appendChild(note);
+    var fs = document.createElement('fieldset');
+    groups[category].forEach(function (q) {
+      var div = document.createElement('div');
+      div.className = 'q';
+      var p = document.createElement('p');
+      p.className = 'q-prompt';
+      p.textContent = q.prompt;
+      div.appendChild(p);
+      var help = document.createElement('p');
+      help.className = 'q-help';
+      help.textContent = q.help;
+      div.appendChild(help);
+      var opts = document.createElement('div');
+      opts.className = 'opts';
+      q.options.forEach(function (opt) {
+        var label = document.createElement('label');
+        label.className = 'opt';
+        var input = document.createElement('input');
+        input.type = 'radio';
+        input.name = q.id;
+        input.value = String(opt.value);
+        input.required = true;
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(opt.label));
+        opts.appendChild(label);
+      });
+      div.appendChild(opts);
+      fs.appendChild(div);
+    });
+    card.appendChild(fs);
+    questionsEl.appendChild(card);
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = new FormData(form);
+    var answers = {};
+    var missing = false;
+    CB.QUESTIONS.forEach(function (q) {
+      var v = data.get(q.id);
+      if (v === null) { missing = true; return; }
+      answers[q.id] = Number(v);
+    });
+    answers.revenueBand = data.get('revenueBand');
+    if (missing || !answers.revenueBand) {
+      alert('Please answer every question and choose a revenue band.');
+      return;
+    }
+    var result;
+    try {
+      result = CB.scoreAnswers(answers);
+    } catch (err) {
+      alert(err.message);
+      return;
+    }
+    var preparedFor = (data.get('preparedFor') || '').trim().replace(/\s+/g, ' ');
+    lastResult = result;
+    lastPreparedFor = preparedFor;
+    lastSummary = CB.summaryText(result, preparedFor);
+    render(result, preparedFor);
+    report.classList.remove('hidden');
+    form.classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  function render(r, preparedFor) {
+    var pf = document.getElementById('preparedForLine');
+    if (preparedFor) {
+      pf.textContent = 'Prepared for: ' + preparedFor;
+      pf.classList.remove('hidden');
+    } else {
+      pf.classList.add('hidden');
+    }
+    document.getElementById('scoreValue').textContent = String(r.score);
+    var badge = document.getElementById('tierBadge');
+    badge.textContent = r.tier.label;
+    badge.className = 'badge ' + r.tier.key;
+    document.getElementById('tierSummary').textContent = r.tier.summary;
+    document.getElementById('hours').textContent = r.hours.low + '–' + r.hours.high + ' hrs';
+    document.getElementById('revenueBand').textContent = r.revenueBand;
+
+    var flagsCard = document.getElementById('flagsCard');
+    var flagsEl = document.getElementById('flags');
+    flagsEl.innerHTML = '';
+    if (!r.flags.length) {
+      flagsCard.classList.add('hidden');
+    } else {
+      flagsCard.classList.remove('hidden');
+      r.flags.forEach(function (f) {
+        var li = document.createElement('li');
+        li.textContent = f;
+        flagsEl.appendChild(li);
+      });
+    }
+
+    var pr = document.getElementById('priorities');
+    pr.innerHTML = '';
+    (r.priorities.length ? r.priorities : [{ category: 'Maintenance', action: 'Keep the monthly close and reconciliation rhythm; rerun this diagnostic in six months.' }]).forEach(function (p) {
+      var li = document.createElement('li');
+      var cat = document.createElement('div');
+      cat.className = 'priority-cat';
+      cat.textContent = p.category;
+      li.appendChild(cat);
+      li.appendChild(document.createTextNode(p.action));
+      pr.appendChild(li);
+    });
+
+    var bars = document.getElementById('bars');
+    bars.innerHTML = '';
+    r.categories.forEach(function (c) {
+      var row = document.createElement('div');
+      row.className = 'bar-row';
+      var name = document.createElement('span'); name.textContent = c.name;
+      var bar = document.createElement('span'); bar.className = 'bar';
+      var fill = document.createElement('i'); fill.style.width = c.score + '%';
+      bar.appendChild(fill);
+      var val = document.createElement('span'); val.textContent = c.score + '%';
+      row.appendChild(name); row.appendChild(bar); row.appendChild(val);
+      bars.appendChild(row);
+    });
+  }
+
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    if (!lastSummary) return;
+    var btn = this;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastSummary).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy summary'; }, 1600);
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = lastSummary;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = 'Copy summary'; }, 1600);
+    }
+  });
+
+  document.getElementById('restart').addEventListener('click', function () {
+    form.reset();
+    form.classList.remove('hidden');
+    report.classList.add('hidden');
+    lastResult = null;
+    lastSummary = '';
+    lastPreparedFor = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
