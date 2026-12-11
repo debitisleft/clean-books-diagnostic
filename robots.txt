@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://debitisleft.github.io/clean-books-diagnostic/sitemap.xml
+Sitemap: https://diagnostic.everframelabs.com/
