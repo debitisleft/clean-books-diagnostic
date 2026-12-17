@@ -158,6 +158,12 @@
         </div>
       </div>
 
+      <div class="card hidden" id="scopeCard">
+        <h2>Scope exclusions</h2>
+        <p class="section-note">Self-reported as not applicable; excluded from scoring.</p>
+        <ul class="flags" id="scopeNotes"></ul>
+      </div>
+
       <div class="card" id="flagsCard">
         <h2>Priority risks</h2>
         <ul class="flags" id="flags"></ul>
@@ -186,7 +192,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=2"></script>
 <script>
 (function () {
   var CFG = window.CLEAN_BOOKS_CONFIG || {};
@@ -285,9 +291,14 @@
     var answers = {};
     var missing = false;
     CB.QUESTIONS.forEach(function (q) {
-      var v = data.get(q.id);
-      if (v === null) { missing = true; return; }
-      answers[q.id] = Number(v);
+      var raw = data.get(q.id);
+      if (raw === null) { missing = true; return; }
+      var selected = null;
+      q.options.forEach(function (opt) {
+        if (selected === null && String(opt.value) === raw) selected = opt;
+      });
+      if (selected === null) { missing = true; return; }
+      answers[q.id] = selected.value;
     });
     answers.revenueBand = data.get('revenueBand');
     if (missing || !answers.revenueBand) {
@@ -326,6 +337,21 @@
     document.getElementById('tierSummary').textContent = r.tier.summary;
     document.getElementById('hours').textContent = r.hours.low + '–' + r.hours.high + ' hrs';
     document.getElementById('revenueBand').textContent = r.revenueBand;
+
+    var scopeCard = document.getElementById('scopeCard');
+    var scopeNotesEl = document.getElementById('scopeNotes');
+    var scopeNotes = Array.isArray(r.scopeNotes) ? r.scopeNotes : [];
+    scopeNotesEl.innerHTML = '';
+    if (!scopeNotes.length) {
+      scopeCard.classList.add('hidden');
+    } else {
+      scopeCard.classList.remove('hidden');
+      scopeNotes.forEach(function (n) {
+        var li = document.createElement('li');
+        li.textContent = n;
+        scopeNotesEl.appendChild(li);
+      });
+    }
 
     var flagsCard = document.getElementById('flagsCard');
     var flagsEl = document.getElementById('flags');

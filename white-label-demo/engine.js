@@ -102,28 +102,36 @@
       category: 'Compliance',
       weight: 4,
       prompt: 'How is sales tax handled?',
-      help: 'Skip only if you sell nothing taxable and have confirmed that.',
+      help: 'Choose Not applicable only if you have confirmed there are no applicable sales tax obligations. Choose Not sure if you are unsure whether sales tax applies or whether filings are current.',
       options: [
         { label: 'Automated and filed on time', value: 3 },
         { label: 'Manual but current', value: 2 },
         { label: 'Late or catching up', value: 1 },
-        { label: 'Unclear whether we should be filing', value: 0 }
+        { label: 'Not sure whether sales tax applies or filings are current', value: 'unknown' },
+        { label: 'Not applicable — no applicable sales tax obligations', value: 'not-applicable' }
       ],
-      action: 'Review registration, taxability and the filing calendar; fix unfiled periods before the next due date.'
+      action: 'Review registration, taxability and the filing calendar; fix unfiled periods before the next due date.',
+      naNote: 'Sales tax',
+      unknownFlag: 'Sales tax obligations or filing status are uncertain.',
+      unknownAction: 'Confirm with your advisor whether sales tax registration or filings are required and, if so, whether they are current.'
     },
     {
       id: 'payroll',
       category: 'Compliance',
       weight: 3,
       prompt: 'How is payroll handled?',
-      help: 'Include contractor payments and owner pay in this answer.',
+      help: 'Choose Not applicable only if you have confirmed there are no applicable payroll obligations. Choose Not sure if applicability or filing status is unclear. Consider owner pay and worker classification.',
       options: [
         { label: 'Payroll service handles filings', value: 3 },
         { label: 'Software with some manual checks', value: 2 },
         { label: 'Manual calculations', value: 1 },
-        { label: 'No payroll, or not sure it is compliant', value: 0 }
+        { label: 'Not sure whether payroll applies or filings are current', value: 'unknown' },
+        { label: 'Not applicable — no applicable payroll obligations', value: 'not-applicable' }
       ],
-      action: 'Confirm worker classification and payroll filings; use a payroll service or a documented calculation worksheet.'
+      action: 'Confirm worker classification and payroll filings; use a payroll service or a documented calculation worksheet.',
+      naNote: 'Payroll',
+      unknownFlag: 'Payroll obligations or filing status are uncertain.',
+      unknownAction: 'Confirm with your advisor whether payroll applies, including any questions about worker classification and owner pay. If it applies, check whether filings are current.'
     },
     {
       id: 'receivables',
@@ -232,6 +240,19 @@
     return null;
   }
 
+  function isValidAnswer(q, v) {
+    if (typeof v === 'number') {
+      return isFinite(v) && v >= 0 && v <= 3;
+    }
+    if (typeof v === 'string') {
+      if (v !== 'unknown' && v !== 'not-applicable') return false;
+      for (var i = 0; i < q.options.length; i++) {
+        if (q.options[i].value === v) return true;
+      }
+    }
+    return false;
+  }
+
   function validate(answers) {
     if (!answers || typeof answers !== 'object') {
       throw new Error('Answers are required.');
@@ -239,7 +260,7 @@
     for (var i = 0; i < QUESTIONS.length; i++) {
       var q = QUESTIONS[i];
       var v = answers[q.id];
-      if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 3) {
+      if (!isValidAnswer(q, v)) {
         throw new Error('Missing or invalid answer for "' + q.id + '".');
       }
     }
@@ -255,9 +276,15 @@
     var earned = 0;
     var categories = {};
     var gaps = [];
+    var scopeNotes = [];
 
     QUESTIONS.forEach(function (q) {
-      var value = answers[q.id];
+      var rawValue = answers[q.id];
+      if (rawValue === 'not-applicable') {
+        scopeNotes.push(q.naNote);
+        return;
+      }
+      var value = rawValue === 'unknown' ? 0 : rawValue;
       totalWeight += q.weight;
       earned += q.weight * (value / 3);
 
@@ -272,7 +299,7 @@
           id: q.id,
           category: q.category,
           gap: q.weight * (1 - value / 3),
-          action: q.action
+          action: rawValue === 'unknown' ? q.unknownAction : q.action
         });
       }
     });
@@ -304,8 +331,14 @@
     if (answers.salesTax === 0) {
       flags.push('Sales-tax position unclear or late — possible registration and penalty exposure.');
     }
+    if (answers.salesTax === 'unknown') {
+      flags.push(getQuestion('salesTax').unknownFlag);
+    }
     if (answers.retention === 0) {
       flags.push('No usable record retention — audit, lender, or buyer requests will be difficult.');
+    }
+    if (answers.payroll === 'unknown') {
+      flags.push(getQuestion('payroll').unknownFlag);
     }
 
     var categoryScores = Object.keys(categories).map(function (name) {
@@ -322,6 +355,7 @@
       flags: flags,
       priorities: gaps.slice(0, 4),
       categories: categoryScores,
+      scopeNotes: scopeNotes,
       revenueBand: band.label,
       answeredAt: new Date().toISOString()
     };
@@ -333,6 +367,12 @@
     if (preparedFor) lines.push('Prepared for: ' + preparedFor);
     lines.push('Score: ' + result.score + '/100 — ' + result.tier.label);
     lines.push('Estimated cleanup: ' + result.hours.low + '–' + result.hours.high + ' hours (' + result.hours.basis + ' revenue band)');
+    var scopeNotes = Array.isArray(result.scopeNotes) ? result.scopeNotes : [];
+    if (scopeNotes.length) {
+      lines.push('');
+      lines.push('Self-reported as not applicable; excluded from scoring:');
+      scopeNotes.forEach(function (n) { lines.push('- ' + n); });
+    }
     if (result.flags.length) {
       lines.push('');
       lines.push('Priority risks:');
